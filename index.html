@@ -1,0 +1,2349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academia Gardi - Mistério dos Desaparecimentos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: linear-gradient(45deg, #1a1a1a, #2d2d2d);
+        }
+
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* TELA DE TÍTULO */
+        .title-screen {
+            background: linear-gradient(135deg, #000428, #004e92);
+            animation: backgroundShift 10s infinite alternate;
+        }
+
+        @keyframes backgroundShift {
+            0% { background: linear-gradient(135deg, #000428, #004e92); }
+            100% { background: linear-gradient(135deg, #2c1810, #8B0000); }
+        }
+
+        .title {
+            font-size: 4rem;
+            font-weight: bold;
+            text-align: center;
+            color: #ff6b6b;
+            text-shadow: 0 0 20px #ff6b6b, 0 0 40px #ff6b6b;
+            animation: glow 2s ease-in-out infinite alternate;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #ff6b6b, 0 0 30px #ff6b6b, 0 0 40px #ff6b6b; }
+            to { text-shadow: 0 0 10px #ff6b6b, 0 0 20px #ff6b6b, 0 0 30px #ff6b6b; }
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            text-align: center;
+            color: #ccc;
+            margin-bottom: 3rem;
+            opacity: 0;
+            animation: fadeIn 3s ease-in forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .start-btn {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.5);
+        }
+
+        /* SELEÇÃO DE PERSONAGENS */
+        .character-select {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+        }
+
+        .characters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            padding: 20px;
+        }
+
+        .character-card {
+            background: linear-gradient(145deg, #3c4043, #2d3136);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            min-height: 200px;
+        }
+
+        .character-card:hover {
+            transform: translateY(-10px);
+            border-color: #ff6b6b;
+            box-shadow: 0 15px 30px rgba(255, 107, 107, 0.2);
+        }
+
+        .character-card.selected {
+            border-color: #27ae60;
+            background: linear-gradient(145deg, #27ae60, #2ecc71);
+            transform: scale(1.05);
+        }
+
+        .character-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .character-desc {
+            font-size: 0.9rem;
+            color: #bbb;
+            line-height: 1.4;
+        }
+
+        .character-specialty {
+            background: rgba(255, 107, 107, 0.2);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        /* INTERFACE DO JOGO */
+        .game-interface {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .game-interface > * {
+            pointer-events: all;
+        }
+
+        .stats-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ff6b6b;
+            min-width: 200px;
+        }
+
+        .stat-bar {
+            margin: 5px 0;
+            height: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stat-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .health-fill { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+        .sanity-fill { background: linear-gradient(90deg, #3498db, #2980b9); }
+        .fear-fill { background: linear-gradient(90deg, #f39c12, #e67e22); }
+
+        .inventory-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ff6b6b;
+            min-width: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .inventory-item {
+            background: rgba(255, 107, 107, 0.2);
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .phase-indicator {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 1px solid #ff6b6b;
+        }
+
+        /* FASE 1: INVESTIGAÇÃO COM LANTERNA */
+        .phase-1 {
+            background: #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .investigation-area {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.1) 0%, rgba(0,0,0,1) 30%);
+            position: relative;
+            cursor: crosshair;
+        }
+
+        .flashlight {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+            pointer-events: none;
+            transition: all 0.1s ease;
+            z-index: 10;
+        }
+
+        .clue-spot {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 107, 107, 0.3);
+            border: 2px solid #ff6b6b;
+            border-radius: 50%;
+            cursor: pointer;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .equipment-shadow {
+            position: absolute;
+            background: rgba(50, 50, 50, 0.8);
+            border-radius: 10px;
+        }
+
+        /* FASE 2: QUEBRA-CABEÇA DE MEMÓRIA */
+        .phase-2 {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+        }
+
+        .memory-game {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            max-width: 500px;
+            margin: 20px;
+        }
+
+        .memory-card {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(145deg, #34495e, #2c3e50);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            transform-style: preserve-3d;
+            position: relative;
+        }
+
+        .memory-card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .memory-card.matched {
+            background: linear-gradient(145deg, #27ae60, #2ecc71);
+            animation: match 0.5s ease;
+        }
+
+        @keyframes match {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(145deg, #ff6b6b, #ee5a24);
+        }
+
+        /* FASE 3: LABIRINTO DO PORÃO */
+        .phase-3 {
+            background: #0a0a0a;
+        }
+
+        .maze-container {
+            width: 500px;
+            height: 500px;
+            background: #222;
+            border: 3px solid #ff6b6b;
+            position: relative;
+            margin: 20px;
+        }
+
+        .maze-grid {
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+            width: 100%;
+            height: 100%;
+        }
+
+        .maze-cell {
+            border: 1px solid #333;
+            position: relative;
+        }
+
+        .maze-wall {
+            background: #444;
+        }
+
+        .maze-path {
+            background: #111;
+        }
+
+        .player-pos {
+            background: radial-gradient(circle, #3498db, #2980b9) !important;
+            animation: playerGlow 1s infinite alternate;
+        }
+
+        @keyframes playerGlow {
+            from { box-shadow: 0 0 10px #3498db; }
+            to { box-shadow: 0 0 20px #3498db, 0 0 30px #3498db; }
+        }
+
+        .maze-exit {
+            background: radial-gradient(circle, #27ae60, #2ecc71) !important;
+            animation: exitGlow 2s infinite;
+        }
+
+        @keyframes exitGlow {
+            0%, 100% { box-shadow: 0 0 10px #27ae60; }
+            50% { box-shadow: 0 0 20px #27ae60, 0 0 30px #27ae60; }
+        }
+
+        .maze-monster {
+            background: radial-gradient(circle, #e74c3c, #c0392b) !important;
+            animation: monsterMove 3s infinite;
+        }
+
+        @keyframes monsterMove {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        /* FASE 4: HACKING INTERFACE */
+.file-folder {
+    background: linear-gradient(145deg, #2c3e50, #34495e);
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.file-folder:hover {
+    transform: translateY(-5px);
+    border-color: #3498db;
+    box-shadow: 0 10px 20px rgba(52, 152, 219, 0.3);
+}
+
+.file-folder.locked {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.file-folder.unlocked {
+    border-color: #27ae60;
+    background: linear-gradient(145deg, #27ae60, #2ecc71);
+}
+
+.terminal {
+    scrollbar-width: thin;
+    scrollbar-color: #00ff00 #000;
+}
+
+.terminal::-webkit-scrollbar {
+    width: 8px;
+}
+
+.terminal::-webkit-scrollbar-track {
+    background: #000;
+}
+
+.terminal::-webkit-scrollbar-thumb {
+    background: #00ff00;
+    border-radius: 4px;
+}
+
+#command-input {
+    caret-color: #00ff00;
+}
+
+.quiz-option {
+    margin: 8px 0;
+    text-align: left;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    padding-left: 20px;
+}
+
+.quiz-option:disabled {
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+        /* FASE 5: SEQUÊNCIA DE FUGA */
+        .phase-5 {
+            background: linear-gradient(180deg, #000, #2d0000);
+        }
+
+        .escape-sequence {
+            width: 100%;
+            max-width: 600px;
+            margin: 20px;
+        }
+
+        .obstacle-track {
+            height: 300px;
+            background: linear-gradient(to right, #222, #111);
+            border: 2px solid #ff6b6b;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .runner-character {
+            position: absolute;
+            left: 50px;
+            bottom: 20px;
+            width: 40px;
+            height: 60px;
+            background: #3498db;
+            border-radius: 20px 20px 0 0;
+            transition: all 0.2s ease;
+        }
+
+        .obstacle {
+            position: absolute;
+            width: 30px;
+            height: 50px;
+            background: #e74c3c;
+            border-radius: 5px;
+            right: -30px;
+            bottom: 20px;
+        }
+
+        .jump-btn {
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            border: none;
+            border-radius: 50%;
+            color: #fff;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        /* FASE 6: CONFRONTO FINAL */
+        .phase-6 {
+            background: radial-gradient(circle, #1a0000, #000);
+        }
+
+        .boss-arena {
+            width: 600px;
+            height: 400px;
+            border: 3px solid #ff0000;
+            border-radius: 20px;
+            position: relative;
+            background: linear-gradient(45deg, #0a0a0a, #1a0a0a);
+            overflow: hidden;
+            margin: 20px;
+        }
+
+        .boss-character {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #ff0000, #8b0000);
+            border-radius: 50%;
+            animation: bossFloat 3s infinite ease-in-out;
+        }
+
+        @keyframes bossFloat {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(20px); }
+        }
+
+        .player-character {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            background: #3498db;
+            border-radius: 50%;
+        }
+
+        .attack-btn {
+            position: absolute;
+            bottom: 20px;
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        .attack-btn.left { left: 20px; }
+        .attack-btn.center { left: 50%; transform: translateX(-50%); }
+        .attack-btn.right { right: 20px; }
+
+        .boss-health {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 20px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #ff0000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .boss-health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0000, #8b0000);
+            width: 100%;
+            transition: width 0.5s ease;
+        }
+
+        /* DIÁLOGOS E NARRATIVA */
+        .dialogue-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+            padding: 20px;
+            min-height: 150px;
+            z-index: 200;
+        }
+
+        .dialogue-box {
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #ff6b6b;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 10px;
+        }
+
+        .speaker {
+            color: #ff6b6b;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .dialogue-text {
+            line-height: 1.6;
+            color: #fff;
+        }
+
+        .choices-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .choice-btn {
+            padding: 12px 20px;
+            background: linear-gradient(45deg, #34495e, #2c3e50);
+            border: 1px solid #ff6b6b;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .choice-btn:hover {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            transform: translateY(-2px);
+        }
+
+        /* SCREENS FINAIS */
+        .victory-screen, .game-over-screen {
+            flex-direction: column;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .victory-screen {
+            background: linear-gradient(135deg, #000, #001a00);
+        }
+
+        .game-over-screen {
+            background: linear-gradient(135deg, #000, #1a0000);
+        }
+
+        .end-title {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .victory-screen .end-title {
+            color: #27ae60;
+        }
+
+        .game-over-screen .end-title {
+            color: #e74c3c;
+        }
+
+        .end-message {
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .restart-btn {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        /* LOADING SCREEN */
+        .loading-screen {
+            background: #000;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #333;
+            border-top: 4px solid #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* RESPONSIVIDADE MOBILE */
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2.5rem;
+            }
+
+            .characters-grid {
+                grid-template-columns: 1fr;
+                padding: 10px;
+            }
+
+            .stats-panel, .inventory-panel {
+                font-size: 0.8rem;
+                padding: 10px;
+                min-width: 150px;
+            }
+
+            .maze-container {
+                width: 300px;
+                height: 300px;
+            }
+
+            .surveillance-system {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .camera-feed {
+                width: 250px;
+                height: 150px;
+            }
+
+            .boss-arena {
+                width: 300px;
+                height: 200px;
+            }
+
+            .choice-btn {
+                min-width: 150px;
+                font-size: 0.9rem;
+                padding: 10px 15px;
+            }
+
+            .dialogue-container {
+                padding: 15px;
+                min-height: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Interface do Jogo (Sempre Visível) -->
+        <div class="game-interface" id="game-interface" style="display: none;">
+            <div class="stats-panel">
+                <div style="margin-bottom: 5px;"><strong id="character-name">Personagem</strong></div>
+                <div style="font-size: 0.8rem; margin-bottom: 3px;">Vida</div>
+                <div class="stat-bar">
+                    <div class="stat-fill health-fill" id="health-bar"></div>
+                </div>
+                <div style="font-size: 0.8rem; margin-bottom: 3px;">Sanidade</div>
+                <div class="stat-bar">
+                    <div class="stat-fill sanity-fill" id="sanity-bar"></div>
+                </div>
+                <div style="font-size: 0.8rem; margin-bottom: 3px;">Medo</div>
+                <div class="stat-bar">
+                    <div class="stat-fill fear-fill" id="fear-bar"></div>
+                </div>
+            </div>
+
+            <div class="inventory-panel">
+                <h4>Inventário</h4>
+                <div id="inventory-items"></div>
+            </div>
+
+            <div class="phase-indicator">
+                <span id="phase-name">Fase 1</span> | <span id="phase-description">Investigação</span>
+            </div>
+        </div>
+
+        <!-- Tela de Título -->
+        <div class="screen title-screen active" id="title-screen">
+            <h1 class="title">ACADEMIA GARDI</h1>
+            <p class="subtitle">O Mistério dos Desaparecimentos</p>
+            <p style="text-align: center; max-width: 500px; margin-bottom: 2rem; font-size: 1rem; opacity: 0.8;">
+                Cinco pessoas desapareceram misteriosamente da academia. Como funcionário, você deve investigar e descobrir a verdade por trás desses eventos perturbadores.
+            </p>
+            <button class="start-btn" onclick="showCharacterSelect()">INICIAR INVESTIGAÇÃO</button>
+        </div>
+
+        <!-- Seleção de Personagens -->
+        <div class="screen character-select" id="character-select">
+            <h2 style="margin-bottom: 30px; font-size: 2rem;">Escolha Seu Investigador</h2>
+            <div class="characters-grid">
+                <div class="character-card" onclick="selectCharacter('joao')">
+                    <div class="character-name">João Wito</div>
+                    <div class="character-desc">Personal trainer experiente com anos de experiência na academia. Conhece cada equipamento e sua função.</div>
+                    <div class="character-specialty">💪 Especialidade: Força Física</div>
+                </div>
+                <div class="character-card" onclick="selectCharacter('reuel')">
+                    <div class="character-name">Reuel</div>
+                    <div class="character-desc">Nutricionista observador e meticuloso. Especialista em análise e detalhes científicos.</div>
+                    <div class="character-specialty">🔬 Especialidade: Análise Científica</div>
+                </div>
+                <div class="character-card" onclick="selectCharacter('junior')">
+                    <div class="character-name">Junior</div>
+                    <div class="character-desc">Recepcionista noturno que conhece todos os segredos e cantos escondidos da academia.</div>
+                    <div class="character-specialty">🌙 Especialidade: Conhecimento Local</div>
+                </div>
+                <div class="character-card" onclick="selectCharacter('athirson')">
+                    <div class="character-name">Athirson</div>
+                    <div class="character-desc">Gerente de vendas carismático com acesso a áreas restritas e documentos confidenciais.</div>
+                    <div class="character-specialty">🗝️ Especialidade: Acesso Privilegiado</div>
+                </div>
+                <div class="character-card" onclick="selectCharacter('leo')">
+                    <div class="character-name">Léo</div>
+                    <div class="character-desc">Técnico em manutenção que instalou todos os sistemas e conhece cada passagem secreta.</div>
+                    <div class="character-specialty">🔧 Especialidade: Sistemas e Tecnologia</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Screen -->
+        <div class="screen loading-screen" id="loading-screen">
+            <div class="loading-spinner"></div>
+            <p>Preparando a investigação...</p>
+            <p style="font-size: 0.8rem; opacity: 0.7; margin-top: 10px;" id="loading-text">Carregando ambiente...</p>
+        </div>
+
+        <!-- FASE 1: Investigação com Lanterna -->
+        <div class="screen phase-1" id="phase-1">
+            <div class="investigation-area" id="investigation-area">
+                <div class="flashlight" id="flashlight"></div>
+
+                <!-- Sombras dos equipamentos -->
+                <div class="equipment-shadow" style="top: 100px; left: 200px; width: 80px; height: 120px;"></div>
+                <div class="equipment-shadow" style="top: 250px; left: 400px; width: 100px; height: 80px;"></div>
+                <div class="equipment-shadow" style="top: 150px; right: 150px; width: 90px; height: 100px;"></div>
+                <div class="equipment-shadow" style="bottom: 200px; left: 100px; width: 120px; height: 60px;"></div>
+                <div class="equipment-shadow" style="bottom: 150px; right: 200px; width: 70px; height: 90px;"></div>
+                <!-- Pistas escondidas -->
+                <div class="clue-spot" id="clue-1" style="top: 120px; left: 230px;" onclick="findClue(1, 'Marca de sangue no equipamento')"></div>
+                <div class="clue-spot" id="clue-2" style="top: 280px; left: 450px;" onclick="findClue(2, 'Cartão de acesso perdido')"></div>
+                <div class="clue-spot" id="clue-3" style="top: 180px; right: 180px;" onclick="findClue(3, 'Câmera danificada')"></div>
+                <div class="clue-spot" id="clue-4" style="bottom: 220px; left: 150px;" onclick="findClue(4, 'Pegadas estranhas')"></div>
+                <div class="clue-spot" id="clue-5" style="bottom: 180px; right: 230px;" onclick="findClue(5, 'Nota rabiscada')"></div>
+            </div>
+
+            <div class="dialogue-container">
+                <div class="dialogue-box">
+                    <div class="speaker" id="speaker-1">Narrador</div>
+                    <div class="dialogue-text" id="dialogue-1">
+                        A academia está mergulhada na escuridão. Use sua lanterna para investigar e encontrar pistas sobre os desaparecimentos. Encontre 3 pistas para continuar.
+                    </div>
+                </div>
+                <div style="text-align: center; color: #ff6b6b; font-size: 0.9rem;">
+                    Pistas encontradas: <span id="clues-found">0</span>/3
+                </div>
+            </div>
+        </div>
+
+        <!-- FASE 2: Jogo da Memória -->
+        <div class="screen phase-2" id="phase-2">
+            <div style="text-align: center;">
+                <h2 style="color: #ff6b6b; margin-bottom: 20px;">Fase 2: Memórias Fragmentadas</h2>
+                <p style="margin-bottom: 20px;">O trauma dos desaparecimentos afetou sua memória. Reconstrua as lembranças encontrando os pares corretos.</p>
+
+                <div class="memory-game" id="memory-game"></div>
+
+                <div style="margin-top: 20px;">
+                    <p>Pares encontrados: <span id="pairs-found">0</span>/8</p>
+                    <p>Tentativas: <span id="attempts">0</span></p>
+                </div>
+            </div>
+
+            <div class="dialogue-container">
+                <div class="dialogue-box">
+                    <div class="speaker" id="speaker-2">Você</div>
+                    <div class="dialogue-text" id="dialogue-2">
+                        Preciso me lembrar... Havia algo importante sobre aquela noite. Se conseguir reconstruir minhas memórias, talvez encontre uma pista crucial.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FASE 3: Quiz de Investigação -->
+<div class="screen phase-3" id="phase-3">
+    <div style="text-align: center;">
+        <h2 style="color: #ff6b6b; margin-bottom: 20px;">Fase 3: Interrogatório Mental</h2>
+        <p style="margin-bottom: 20px;">Analise as evidências coletadas e responda às perguntas para desvendar o mistério.</p>
+
+        <div class="quiz-container" id="quiz-container">
+            <div class="question-box" style="background: rgba(0,0,0,0.8); padding: 20px; border-radius: 10px; border: 2px solid #ff6b6b; margin: 20px 0;">
+                <h3 id="question-title" style="color: #ff6b6b; margin-bottom: 15px;">Pergunta 1/5</h3>
+                <p id="question-text" style="font-size: 1.1rem; margin-bottom: 20px; line-height: 1.6;">
+                    Baseado nas pistas encontradas, qual é o padrão dos desaparecimentos?
+                </p>
+
+                <div class="quiz-answers" id="quiz-answers">
+                    <button class="choice-btn quiz-option" onclick="answerQuestion(0, true)">
+                        Todos desapareceram durante o turno da noite
+                    </button>
+                    <button class="choice-btn quiz-option" onclick="answerQuestion(0, false)">
+                        Os desaparecimentos foram aleatórios
+                    </button>
+                    <button class="choice-btn quiz-option" onclick="answerQuestion(0, false)">
+                        Apenas pessoas jovens desapareceram
+                    </button>
+                    <button class="choice-btn quiz-option" onclick="answerQuestion(0, true)">
+                        Todas as vítimas faziam exercícios intensos
+                    </button>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <p>Respostas corretas: <span id="correct-answers">0</span>/5</p>
+                <div style="width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; margin: 10px 0;">
+                    <div id="quiz-progress" style="width: 0%; height: 100%; background: linear-gradient(90deg, #27ae60, #2ecc71); border-radius: 5px; transition: width 0.5s ease;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="dialogue-container">
+        <div class="dialogue-box">
+            <div class="speaker" id="speaker-3">Você</div>
+            <div class="dialogue-text" id="dialogue-3">
+                Preciso analisar tudo que descobri até agora. As respostas estão nas evidências que coletei...
+            </div>
+        </div>
+    </div>
+</div>
+
+
+        <!-- FASE 4: Sistema de Hacking e Decifração -->
+<div class="screen phase-4" id="phase-4">
+    <div style="text-align: center;">
+        <h2 style="color: #ff6b6b; margin-bottom: 20px;">Fase 4: Invasão do Sistema</h2>
+        <p style="margin-bottom: 20px;">Hackeie o computador do Dr. Silva para acessar arquivos confidenciais e descobrir a verdade.</p>
+
+        <div class="hacking-interface" style="max-width: 800px; margin: 0 auto;">
+            <!-- Terminal de Comando -->
+            <div class="terminal" style="background: #000; border: 2px solid #00ff00; border-radius: 10px; padding: 20px; margin-bottom: 20px; font-family: 'Courier New', monospace; text-align: left; height: 300px; overflow-y: auto;">
+                <div style="color: #00ff00; margin-bottom: 10px;">[GARDI-SYS] $ Acessando sistema...</div>
+                <div style="color: #00ff00; margin-bottom: 10px;">[GARDI-SYS] $ Digite os comandos para navegar:</div>
+                <div id="terminal-output" style="color: #00ff00; font-size: 0.9rem;"></div>
+                <div style="display: flex; align-items: center; margin-top: 10px;">
+                    <span style="color: #00ff00;">[GARDI-SYS] $ </span>
+                    <input type="text" id="command-input" style="background: transparent; border: none; color: #00ff00; font-family: 'Courier New', monospace; flex: 1; outline: none; margin-left: 5px;" placeholder="Digite um comando...">
+                </div>
+            </div>
+
+            <!-- Painel de Arquivos -->
+            <div class="file-system" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                <div class="file-folder locked" id="folder-1" onclick="tryAccessFolder('experiments')">
+                    <div style="font-size: 2rem;">📁</div>
+                    <div>EXPERIMENTOS</div>
+                    <div style="font-size: 0.8rem; color: #e74c3c;">🔒 BLOQUEADO</div>
+                </div>
+                <div class="file-folder locked" id="folder-2" onclick="tryAccessFolder('victims')">
+                    <div style="font-size: 2rem;">📁</div>
+                    <div>VÍTIMAS</div>
+                    <div style="font-size: 0.8rem; color: #e74c3c;">🔒 BLOQUEADO</div>
+                </div>
+                <div class="file-folder locked" id="folder-3" onclick="tryAccessFolder('security')">
+                    <div style="font-size: 2rem;">📁</div>
+                    <div>SEGURANÇA</div>
+                    <div style="font-size: 0.8rem; color: #e74c3c;">🔒 BLOQUEADO</div>
+                </div>
+                <div class="file-folder" id="folder-4" onclick="tryAccessFolder('public')">
+                    <div style="font-size: 2rem;">📂</div>
+                    <div>ARQUIVOS PÚBLICOS</div>
+                    <div style="font-size: 0.8rem; color: #27ae60;">✓ ACESSÍVEL</div>
+                </div>
+            </div>
+
+            <!-- Desafio de Descriptografia -->
+            <div class="decryption-challenge" style="background: rgba(0,0,0,0.8); border: 2px solid #f39c12; border-radius: 10px; padding: 20px; margin-top: 20px;">
+                <h3 style="color: #f39c12; margin-bottom: 15px;">🔐 Descriptografar Arquivo</h3>
+                <div id="encrypted-message" style="font-family: 'Courier New', monospace; background: #111; padding: 15px; border-radius: 5px; margin: 15px 0; color: #f39c12; word-break: break-all;">
+                    FKTQBM TFKZMP UIXLM QIBVFT LQZM...
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="color: #f39c12;">Chave de Descriptografia (0-25):</label>
+                    <input type="range" id="decrypt-slider" min="0" max="25" value="0" style="width: 100%; margin: 10px 0;" oninput="decryptMessage(this.value)">
+                    <span id="decrypt-value" style="color: #fff;">0</span>
+                </div>
+                <div id="decrypted-output" style="background: #001100; padding: 15px; border-radius: 5px; color: #00ff00; font-family: 'Courier New', monospace; min-height: 50px;">
+                    Ajuste o valor para descriptografar...
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <p>Pastas desbloqueadas: <span id="folders-unlocked">1</span>/4</p>
+                <p>Arquivos descobertos: <span id="files-found">0</span>/8</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="dialogue-container">
+        <div class="dialogue-box">
+            <div class="speaker" id="speaker-4">Você</div>
+            <div class="dialogue-text" id="dialogue-4">
+                Este computador deve ter todas as respostas. Preciso hackear o sistema e encontrar os arquivos ocultos sobre os experimentos.
+            </div>
+        </div>
+    </div>
+</div>
+
+        <!-- FASE 5: Sequência de Fuga -->
+        <div class="screen phase-5" id="phase-5">
+            <div style="text-align: center;">
+                <h2 style="color: #ff6b6b; margin-bottom: 20px;">Fase 5: A Fuga Desesperada</h2>
+                <p style="margin-bottom: 20px;">Você foi descoberto! Fuja pelos corredores evitando os obstáculos. Clique no botão para pular!</p>
+
+                <div class="escape-sequence">
+                    <div class="obstacle-track" id="obstacle-track">
+                        <div class="runner-character" id="runner"></div>
+                    </div>
+                    <button class="jump-btn" id="jump-btn" onmousedown="jump()" ontouchstart="jump()">PULAR</button>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <p>Distância percorrida: <span id="distance">0</span>m</p>
+                    <p>Obstáculos evitados: <span id="obstacles-avoided">0</span></p>
+                    <p style="color: #e74c3c;">Meta: 500m para escapar</p>
+                </div>
+            </div>
+
+            <div class="dialogue-container">
+                <div class="dialogue-box">
+                    <div class="speaker" id="speaker-5">Você</div>
+                    <div class="dialogue-text" id="dialogue-5">
+                        Eles sabem que eu descobri! Preciso sair daqui antes que seja tarde demais. Cada segundo conta agora!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FASE 6: Confronto Final -->
+        <div class="screen phase-6" id="phase-6">
+            <div style="text-align: center;">
+                <h2 style="color: #ff6b6b; margin-bottom: 20px;">Fase 6: Confronto Final</h2>
+                <p style="margin-bottom: 20px;">Enfrente o verdadeiro responsável pelos desaparecimentos. Acerte os ataques no momento certo!</p>
+
+                <div class="boss-arena">
+                    <div class="boss-health">
+                        <div class="boss-health-fill" id="boss-health"></div>
+                    </div>
+                    <div class="boss-character" id="boss"></div>
+                    <div class="player-character" id="player-final"></div>
+
+                    <button class="attack-btn left" onclick="attack('left')">ESQUERDA</button>
+                    <button class="attack-btn center" onclick="attack('center')">CENTRO</button>
+                    <button class="attack-btn right" onclick="attack('right')">DIREITA</button>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <p>Vida do Boss: <span id="boss-health-text">100</span>%</p>
+                    <p>Ataques acertados: <span id="hits">0</span>/10</p>
+                </div>
+            </div>
+
+            <div class="dialogue-container">
+                <div class="dialogue-box">
+                    <div class="speaker" id="speaker-6">Dr. Silva</div>
+                    <div class="dialogue-text" id="dialogue-6">
+                        Vocês não deveriam ter descoberto meu laboratório! Agora terão o mesmo destino que os outros...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela de Vitória -->
+        <div class="screen victory-screen" id="victory-screen">
+            <h2 class="end-title">MISTÉRIO RESOLVIDO!</h2>
+            <div class="end-message">
+                <p>Parabéns! Você conseguiu desvendar o terrível segredo da Academia Gardi.</p>
+                <p>Dr. Silva estava conduzindo experimentos ilegais com os clientes, testando substâncias perigosas para criar "super-humanos".</p>
+                <p>As autoridades foram chamadas e a justiça será feita. Os corpos das vítimas foram encontrados e suas famílias finalmente terão respostas.</p>
+                <div style="margin-top: 20px; padding: 15px; background: rgba(39, 174, 96, 0.2); border-radius: 10px;">
+                    <strong>Estatísticas Finais:</strong><br>
+                    Tempo: <span id="final-time">00:00</span><br>
+                    Vida restante: <span id="final-health">0</span>%<br>
+                    Sanidade: <span id="final-sanity">0</span>%<br>
+                    Pistas coletadas: <span id="final-clues">0</span>
+                </div>
+            </div>
+            <button class="restart-btn" onclick="restartGame()">JOGAR NOVAMENTE</button>
+        </div>
+
+        <!-- Tela de Game Over -->
+        <div class="screen game-over-screen" id="game-over-screen">
+            <h2 class="end-title">GAME OVER</h2>
+            <div class="end-message">
+                <p>Você não conseguiu escapar do destino terrível que aguardava na Academia Gardi...</p>
+                <p>O mistério permanece sem solução e mais pessoas podem desaparecer.</p>
+                <div style="margin-top: 20px; padding: 15px; background: rgba(231, 76, 60, 0.2); border-radius: 10px;">
+                    <strong>Causa da Morte:</strong><br>
+                    <span id="death-cause">Vida ou sanidade esgotadas</span>
+                </div>
+            </div>
+            <button class="restart-btn" onclick="restartGame()">TENTAR NOVAMENTE</button>
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            currentPhase: 1,
+            selectedCharacter: null,
+            health: 100,
+            sanity: 100,
+            fear: 0,
+            inventory: [],
+            startTime: null,
+            cluesFound: 0,
+
+            // Phase-specific states
+            phase1: { cluesNeeded: 3, foundClues: [] },
+            phase2: { pairsFound: 0, attempts: 0, cards: [], flippedCards: [] },
+            phase3: { playerPos: {x: 0, y: 0}, exitPos: {x: 14, y: 14}, monsterPos: {x: 7, y: 7} },
+            phase4: { anomaliesFound: 0, anomaliesNeeded: 5 },
+            phase5: { distance: 0, obstaclesAvoided: 0, isJumping: false, gameSpeed: 2 },
+            phase6: { bossHealth: 100, hits: 0, bossPosition: 'center', attackPattern: 0 }
+        };
+
+        const characters = {
+            joao: {
+                name: "João Wito",
+                specialty: "Força Física",
+                healthBonus: 20,
+                dialogue: {
+                    1: "Como personal trainer, conheço cada equipamento desta academia. Algo definitivamente não está certo aqui...",
+                    2: "Essas memórias... lembro de ter visto algo estranho naquela noite.",
+                    3: "Minha força vai me ajudar a quebrar essas paredes se necessário.",
+                    4: "Conheço os ângulos das câmeras. Posso identificar pontos cegos.",
+                    5: "Meu condicionamento físico me dará vantagem nesta fuga!",
+                    6: "Não vou deixar que você machuque mais ninguém, Dr. Silva!"
+                }
+            },
+            reuel: {
+                name: "Reuel",
+                specialty: "Análise Científica",
+                sanityBonus: 20,
+                dialogue: {
+                    1: "Como nutricionista, sempre observo detalhes. Há padrões químicos suspeitos aqui.",
+                    2: "Preciso analisar essas memórias de forma lógica e metódica.",
+                    3: "Há uma lógica por trás deste labirinto. Vou encontrá-la.",
+                    4: "Esses padrões de movimento nas câmeras... há uma metodologia científica aqui.",
+                    5: "Vou calcular a melhor rota de fuga baseada na física!",
+                    6: "Seus experimentos são uma abominação científica, Dr. Silva!"
+                }
+            },
+            junior: {
+                name: "Junior",
+                specialty: "Conhecimento Local",
+                fearReduction: 15,
+                dialogue: {
+                    1: "Trabalho aqui há anos. Cada sombra, cada ruído... isso não é normal.",
+                    2: "Lembro-me de ter visto ele trabalhando até tarde várias vezes...",
+                    3: "Conheço passagens secretas que nem ele sabe que existem.",
+                    4: "Essas câmeras... eu sei onde estão os pontos cegos.",
+                    5: "Conheço uma rota de fuga que ninguém mais conhece!",
+                    6: "Sabia que você estava tramando algo, Dr. Silva!"
+                }
+            },
+            athirson: {
+                name: "Athirson",
+                specialty: "Acesso Privilegiado",
+                inventoryBonus: true,
+                dialogue: {
+                    1: "Como gerente, tenho acesso a lugares restritos. Vou usar isso a nosso favor.",
+                    2: "Tenho acesso aos registros de segurança. Isso pode me ajudar.",
+                    3: "Minha autoridade me permite acessar áreas bloqueadas.",
+                    4: "Posso hackear o sistema de câmeras com meus códigos de acesso.",
+                    5: "Conheço todas as saídas de emergência desta academia!",
+                    6: "Você abusou da confiança de todos nós, Dr. Silva!"
+                }
+            },
+            leo: {
+                name: "Léo",
+                specialty: "Sistemas e Tecnologia",
+                techBonus: true,
+                dialogue: {
+                    1: "Conheço cada sistema desta academia. Se há algo escondido, vou encontrar.",
+                    2: "Posso acessar os logs do sistema para recuperar memórias digitais.",
+                    3: "Instalei sistemas de ventilação aqui. Conheço caminhos alternativos.",
+                    4: "Posso reparar essas câmeras e descobrir o que realmente aconteceu.",
+                    5: "Meu conhecimento dos sistemas me dará vantagem na fuga!",
+                    6: "Você usou minha tecnologia para o mal, Dr. Silva!"
+                }
+            }
+        };
+
+        // FUNÇÕES GERAIS
+        function showCharacterSelect() {
+            hideAllScreens();
+            document.getElementById('character-select').classList.add('active');
+        }
+
+        function selectCharacter(charId) {
+            gameState.selectedCharacter = charId;
+            document.querySelectorAll('.character-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            event.target.closest('.character-card').classList.add('selected');
+
+            setTimeout(() => {
+                startGame();
+            }, 1000);
+        }
+
+        function startGame() {
+            hideAllScreens();
+            showLoadingScreen();
+
+            setTimeout(() => {
+                gameState.startTime = new Date();
+                applyCharacterBonuses();
+                startPhase1();
+            }, 2000);
+        }
+
+        function showLoadingScreen() {
+            document.getElementById('loading-screen').classList.add('active');
+            const loadingTexts = [
+                "Carregando ambiente da academia...",
+                "Preparando sistema de investigação...",
+                "Configurando mecânicas de jogo...",
+                "Iniciando mistério..."
+            ];
+
+            let textIndex = 0;
+            const interval = setInterval(() => {
+                document.getElementById('loading-text').textContent = loadingTexts[textIndex];
+                textIndex++;
+                if (textIndex >= loadingTexts.length) {
+                    clearInterval(interval);
+                }
+            }, 500);
+        }
+
+        function hideAllScreens() {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+        }
+
+        function applyCharacterBonuses() {
+            const char = characters[gameState.selectedCharacter];
+            if (char.healthBonus) gameState.health += char.healthBonus;
+            if (char.sanityBonus) gameState.sanity += char.sanityBonus;
+            if (char.fearReduction) gameState.fear -= char.fearReduction;
+            if (char.inventoryBonus) gameState.inventory.push('🗝️ Acesso Master');
+            if (char.techBonus) gameState.inventory.push('💻 Kit Tecnológico');
+
+            updateInterface();
+        }
+
+        function updateInterface() {
+            if (gameState.selectedCharacter) {
+                document.getElementById('character-name').textContent = characters[gameState.selectedCharacter].name;
+            }
+
+            document.getElementById('health-bar').style.width = Math.max(0, gameState.health) + '%';
+            document.getElementById('sanity-bar').style.width = Math.max(0, gameState.sanity) + '%';
+            document.getElementById('fear-bar').style.width = Math.min(100, gameState.fear) + '%';
+
+            updateInventoryDisplay();
+            updatePhaseIndicator();
+
+            // Check for game over conditions
+            if (gameState.health <= 0) {
+                gameOver('Sua vida chegou ao fim...');
+            } else if (gameState.sanity <= 0) {
+                gameOver('Você perdeu a sanidade e não consegue mais continuar...');
+            } else if (gameState.fear >= 100) {
+                gameOver('O medo tomou conta de você completamente...');
+            }
+        }
+
+        function updateInventoryDisplay() {
+            const container = document.getElementById('inventory-items');
+            container.innerHTML = '';
+            gameState.inventory.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'inventory-item';
+                div.innerHTML = item;
+                container.appendChild(div);
+            });
+        }
+
+        function updatePhaseIndicator() {
+            const phaseNames = ['Investigação', 'Memórias', 'Labirinto', 'Vigilância', 'Fuga', 'Confronto'];
+            document.getElementById('phase-name').textContent = `Fase ${gameState.currentPhase}`;
+            document.getElementById('phase-description').textContent = phaseNames[gameState.currentPhase - 1] || 'Fim';
+        }
+
+        // FASE 1: INVESTIGAÇÃO COM LANTERNA
+        function startPhase1() {
+            hideAllScreens();
+            document.getElementById('phase-1').classList.add('active');
+            document.getElementById('game-interface').style.display = 'block';
+            updateInterface();
+            updateDialogue(1);
+
+            // Setup flashlight mechanics
+            setupFlashlight();
+        }
+
+        function setupFlashlight() {
+            const investigationArea = document.getElementById('investigation-area');
+            const flashlight = document.getElementById('flashlight');
+
+            investigationArea.addEventListener('mousemove', (e) => {
+                const rect = investigationArea.getBoundingClientRect();
+                const x = e.clientX - rect.left - 100;
+                const y = e.clientY - rect.top - 100;
+
+                flashlight.style.left = x + 'px';
+                flashlight.style.top = y + 'px';
+            });
+
+            // Touch support for mobile
+            investigationArea.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                const rect = investigationArea.getBoundingClientRect();
+                const touch = e.touches[0];
+                const x = touch.clientX - rect.left - 100;
+                const y = touch.clientY - rect.top - 100;
+
+                flashlight.style.left = x + 'px';
+                flashlight.style.top = y + 'px';
+            });
+        }
+
+        function findClue(clueId, clueText) {
+            if (!gameState.phase1.foundClues.includes(clueId)) {
+                gameState.phase1.foundClues.push(clueId);
+                gameState.cluesFound++;
+                gameState.inventory.push(`🔍 ${clueText}`);
+                gameState.sanity -= 5;
+                gameState.fear += 8;
+
+                // Visual feedback
+                event.target.style.background = 'rgba(39, 174, 96, 0.6)';
+                event.target.style.animation = 'none';
+
+                document.getElementById('clues-found').textContent = gameState.cluesFound;
+                updateInterface();
+
+                // Trigger jump scare randomly
+                if (Math.random() < 0.3) {
+                    triggerJumpScare();
+                }
+
+                if (gameState.cluesFound >= gameState.phase1.cluesNeeded) {
+                    setTimeout(() => {
+                        startPhase2();
+                    }, 2000);
+                }
+            }
+        }
+
+        function triggerJumpScare() {
+            const scareTexts = ['👻', '💀', 'BOO!', '😱', '🩸'];
+            const randomText = scareTexts[Math.floor(Math.random() * scareTexts.length)];
+
+            const scare = document.createElement('div');
+            scare.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                font-size: 5rem;
+                color: #ff0000;
+                z-index: 1000;
+                text-shadow: 0 0 30px #ff0000;
+                animation: jumpScare 1s ease-out forwards;
+            `;
+            scare.textContent = randomText;
+            document.body.appendChild(scare);
+
+            gameState.fear += 10;
+            updateInterface();
+
+            setTimeout(() => {
+                document.body.removeChild(scare);
+            }, 1000);
+        }
+
+        // FASE 2: JOGO DA MEMÓRIA
+        function startPhase2() {
+            hideAllScreens();
+            gameState.currentPhase = 2;
+            document.getElementById('phase-2').classList.add('active');
+            updateInterface();
+            updateDialogue(2);
+            setupMemoryGame();
+        }
+
+        function setupMemoryGame() {
+            const symbols = ['👤', '🩸', '🔪', '💊', '📱', '🚪', '💡', '⚠️'];
+            const cards = [...symbols, ...symbols].sort(() => Math.random() - 0.5);
+
+            const gameContainer = document.getElementById('memory-game');
+            gameContainer.innerHTML = '';
+
+            cards.forEach((symbol, index) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card';
+                card.innerHTML = `
+                    <div class="card-front">?</div>
+                    <div class="card-back">${symbol}</div>
+                `;
+                card.onclick = () => flipCard(card, symbol, index);
+                gameContainer.appendChild(card);
+            });
+
+            gameState.phase2.cards = cards;
+        }
+
+        function flipCard(cardElement, symbol, index) {
+            if (gameState.phase2.flippedCards.length >= 2 || cardElement.classList.contains('flipped')) {
+                return;
+            }
+
+            cardElement.classList.add('flipped');
+            gameState.phase2.flippedCards.push({ element: cardElement, symbol: symbol, index: index });
+
+            if (gameState.phase2.flippedCards.length === 2) {
+                gameState.phase2.attempts++;
+                document.getElementById('attempts').textContent = gameState.phase2.attempts;
+
+                setTimeout(() => {
+                    checkMemoryMatch();
+                }, 1000);
+            }
+        }
+
+        function checkMemoryMatch() {
+            const [card1, card2] = gameState.phase2.flippedCards;
+
+            if (card1.symbol === card2.symbol) {
+                // Match found
+                card1.element.classList.add('matched');
+                card2.element.classList.add('matched');
+                gameState.phase2.pairsFound++;
+                gameState.sanity += 5;
+
+                document.getElementById('pairs-found').textContent = gameState.phase2.pairsFound;
+
+                if (gameState.phase2.pairsFound >= 8) {
+                    setTimeout(() => {
+                        startPhase3();
+                    }, 1500);
+                }
+            } else {
+                // No match
+                card1.element.classList.remove('flipped');
+                card2.element.classList.remove('flipped');
+                gameState.sanity -= 3;
+                gameState.fear += 5;
+            }
+
+            gameState.phase2.flippedCards = [];
+            updateInterface();
+        }
+
+        // FASE 3: QUIZ DE INVESTIGAÇÃO
+function startPhase3() {
+    hideAllScreens();
+    gameState.currentPhase = 3;
+    document.getElementById('phase-3').classList.add('active');
+    updateInterface();
+    updateDialogue(3);
+
+    gameState.phase3 = {
+        currentQuestion: 0,
+        correctAnswers: 0,
+        questions: [
+            {
+                question: "Baseado nas pistas encontradas, qual é o padrão dos desaparecimentos?",
+                answers: [
+                    { text: "Todos desapareceram durante o turno da noite", correct: true },
+                    { text: "Os desaparecimentos foram aleatórios", correct: false },
+                    { text: "Apenas pessoas jovens desapareceram", correct: false },
+                    { text: "Todas as vítimas faziam exercícios intensos", correct: true }
+                ]
+            },
+            {
+                question: "Qual evidência aponta para um possível local onde as vítimas foram levadas?",
+                answers: [
+                    { text: "As marcas de sangue na recepção", correct: false },
+                    { text: "A chave encontrada que abre o porão", correct: true },
+                    { text: "As pegadas que levam ao estacionamento", correct: false },
+                    { text: "O cartão de acesso do vestiário", correct: false }
+                ]
+            },
+            {
+                question: "Quem teria acesso a todas as áreas da academia durante a madrugada?",
+                answers: [
+                    { text: "Apenas os clientes VIP", correct: false },
+                    { text: "O pessoal da limpeza terceirizada", correct: false },
+                    { text: "O proprietário ou gerência", correct: true },
+                    { text: "Os personal trainers", correct: false }
+                ]
+            },
+            {
+                question: "O que as câmeras danificadas sugerem?",
+                answers: [
+                    { text: "Foi um acidente durante a limpeza", correct: false },
+                    { text: "Alguém tentou esconder evidências", correct: true },
+                    { text: "Problemas técnicos normais", correct: false },
+                    { text: "Vandalismo de clientes insatisfeitos", correct: false }
+                ]
+            },
+            {
+                question: "Baseado em todas as evidências, qual é a hipótese mais provável?",
+                answers: [
+                    { text: "As pessoas fugiram por medo", correct: false },
+                    { text: "Houve um acidente com equipamentos", correct: false },
+                    { text: "Alguém da academia está envolvido", correct: true },
+                    { text: "Foi um sequestro externo", correct: false }
+                ]
+            }
+        ]
+    };
+
+    loadQuestion();
+}
+
+function loadQuestion() {
+    const currentQ = gameState.phase3.questions[gameState.phase3.currentQuestion];
+
+    document.getElementById('question-title').textContent = `Pergunta ${gameState.phase3.currentQuestion + 1}/5`;
+    document.getElementById('question-text').textContent = currentQ.question;
+
+    const answersContainer = document.getElementById('quiz-answers');
+    answersContainer.innerHTML = '';
+
+    currentQ.answers.forEach((answer, index) => {
+        const button = document.createElement('button');
+        button.className = 'choice-btn quiz-option';
+        button.textContent = answer.text;
+        button.onclick = () => answerQuestion(index, answer.correct);
+        answersContainer.appendChild(button);
+    });
+}
+
+function answerQuestion(selectedIndex, isCorrect) {
+    const buttons = document.querySelectorAll('.quiz-option');
+
+    // Disable all buttons
+    buttons.forEach((btn, index) => {
+        btn.disabled = true;
+        if (index === selectedIndex) {
+            if (isCorrect) {
+                btn.style.background = 'linear-gradient(45deg, #27ae60, #2ecc71)';
+                gameState.phase3.correctAnswers++;
+                gameState.sanity += 5;
+                gameState.inventory.push(`✅ Resposta ${gameState.phase3.currentQuestion + 1} Correta`);
+            } else {
+                btn.style.background = 'linear-gradient(45deg, #e74c3c, #c0392b)';
+                gameState.sanity -= 8;
+                gameState.fear += 5;
+            }
+        }
+    });
+
+    // Show correct answer if wrong
+    if (!isCorrect) {
+        buttons.forEach((btn, index) => {
+            const currentQ = gameState.phase3.questions[gameState.phase3.currentQuestion];
+            if (currentQ.answers[index].correct) {
+                btn.style.background = 'linear-gradient(45deg, #f39c12, #e67e22)';
+                btn.innerHTML += ' ✓ (Correto)';
+            }
+        });
+    }
+
+    document.getElementById('correct-answers').textContent = gameState.phase3.correctAnswers;
+
+    // Update progress bar
+    const progress = ((gameState.phase3.currentQuestion + 1) / 5) * 100;
+    document.getElementById('quiz-progress').style.width = progress + '%';
+
+    updateInterface();
+
+    setTimeout(() => {
+        gameState.phase3.currentQuestion++;
+
+        if (gameState.phase3.currentQuestion >= 5) {
+            // Quiz completed
+            let message = '';
+            if (gameState.phase3.correctAnswers >= 4) {
+                message = 'Excelente dedução! Você está no caminho certo.';
+                gameState.sanity += 15;
+                gameState.inventory.push('🧠 Insight Brilhante');
+            } else if (gameState.phase3.correctAnswers >= 2) {
+                message = 'Você está começando a entender o mistério...';
+                gameState.sanity += 5;
+            } else {
+                message = 'Suas deduções estão confusas. Isso é preocupante...';
+                gameState.sanity -= 10;
+                gameState.fear += 15;
+            }
+
+            showTempMessage(message, gameState.phase3.correctAnswers >= 2 ? '#27ae60' : '#e74c3c');
+
+            setTimeout(() => {
+                startPhase4();
+            }, 3000);
+        } else {
+            // Next question
+            loadQuestion();
+        }
+    }, 3000);
+}
+
+// Atualize também as posições iniciais do player na fase 3:
+// (remova as referências ao labirinto no gameState inicial)
+// Na função restartGame(), altere:
+phase3: { currentQuestion: 0, correctAnswersm, 0, questions, [] }
+
+        // FASE 4: HACKING E DECIFRAÇÃO
+function startPhase4() {
+    hideAllScreens();
+    gameState.currentPhase = 4;
+    document.getElementById('phase-4').classList.add('active');
+    updateInterface();
+    updateDialogue(4);
+
+    gameState.phase4 = {
+        foldersUnlocked: 1,
+        filesFound: 0,
+        commandsUsed: [],
+        currentDecryption: '',
+        correctDecryption: false
+    };
+
+    setupTerminal();
+    setupDecryption();
+}
+
+function setupTerminal() {
+    const input = document.getElementById('command-input');
+    const output = document.getElementById('terminal-output');
+
+    const commands = {
+        'help': 'Comandos disponíveis: ls, cat, unlock, scan, exit',
+        'ls': 'Arquivos encontrados:\\n- login_logs.txt\\n- security_codes.enc\\n- experiment_data.locked\\n- victim_profiles.hidden',
+        'scan': 'Escaneando vulnerabilidades... ENCONTRADO: Backdoor no sistema de segurança!',
+        'cat login_logs.txt': 'Dr. Silva - Último acesso: 23:47 (Horário dos desaparecimentos)\\nAcesso a: LABORATÓRIO_SUBTERRÂNEO, SALA_EXPERIMENTOS',
+        'unlock security': 'Digite a senha encontrada nas evidências...',
+        'unlock experiments': 'Acesso negado. Necessária chave de descriptografia.',
+        'backdoor': 'BACKDOOR ATIVADO! Pasta EXPERIMENTOS desbloqueada!',
+        'silva123': 'SENHA CORRETA! Pasta VÍTIMAS desbloqueada!',
+        'gardi2024': 'CÓDIGO ACEITO! Pasta SEGURANÇA desbloqueada!'
+    };
+
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const command = input.value.toLowerCase().trim();
+            input.value = '';
+
+            // Add command to terminal
+            output.innerHTML += `<div style="color: #fff;">[USER] $ ${command}</div>`;
+
+            if (commands[command]) {
+                output.innerHTML += `<div style="margin-bottom: 10px;">${commands[command]}</div>`;
+
+                // Special command effects
+                if (command === 'backdoor') {
+                    unlockFolder('experiments');
+                } else if (command === 'silva123') {
+                    unlockFolder('victims');
+                } else if (command === 'gardi2024') {
+                    unlockFolder('security');
+                }
+
+                gameState.phase4.commandsUsed.push(command);
+            } else {
+                output.innerHTML += `<div style="color: #e74c3c; margin-bottom: 10px;">Comando não reconhecido: ${command}</div>`;
+                gameState.sanity -= 2;
+                updateInterface();
+            }
+
+            // Auto scroll to bottom
+            output.scrollTop = output.scrollHeight;
+
+            checkPhase4Completion();
+        }
+    });
+}
+
+function tryAccessFolder(folderType) {
+    const folder = document.getElementById(`folder-${getFolderId(folderType)}`);
+
+    if (folder.classList.contains('locked')) {
+        showTempMessage('Esta pasta está bloqueada! Use o terminal para encontrar a chave.', '#e74c3c');
+        gameState.fear += 3;
+    } else {
+        accessFolder(folderType);
+    }
+}
+
+function getFolderId(type) {
+    const mapping = { experiments: '1', victims: '2', security: '3', public: '4' };
+    return mapping[type];
+}
+
+function unlockFolder(folderType) {
+    const folderId = getFolderId(folderType);
+    const folder = document.getElementById(`folder-${folderId}`);
+
+    folder.classList.remove('locked');
+    folder.classList.add('unlocked');
+    folder.querySelector('div:last-child').innerHTML = '<div style="color: #27ae60;">✓ DESBLOQUEADO</div>';
+
+    gameState.phase4.foldersUnlocked++;
+    document.getElementById('folders-unlocked').textContent = gameState.phase4.foldersUnlocked;
+
+    gameState.sanity += 8;
+    gameState.inventory.push(`📂 Acesso a ${folderType.toUpperCase()}`);
+    updateInterface();
+}
+
+function accessFolder(folderType) {
+    const fileContents = {
+        public: [
+            '📄 Regulamento da academia',
+            '📋 Lista de funcionários',
+            '📊 Relatório financeiro'
+        ],
+        experiments: [
+            '🧪 Fórmulas químicas ilegais',
+            '📝 Notas sobre "melhoramento humano"',
+            '⚗️ Resultados de testes em cobaias'
+        ],
+        victims: [
+            '👤 Perfis das 5 vítimas',
+            '📅 Cronograma dos desaparecimentos',
+            '🏥 Relatórios médicos das vítimas'
+        ],
+        security: [
+            '📹 Códigos das câmeras',
+            '🔐 Senhas do sistema',
+            '🚨 Logs de alarme desativados'
+        ]
+    };
+
+    const files = fileContents[folderType];
+    files.forEach(file => {
+        if (!gameState.inventory.includes(file)) {
+            gameState.inventory.push(file);
+            gameState.phase4.filesFound++;
+        }
+    });
+
+    document.getElementById('files-found').textContent = gameState.phase4.filesFound;
+    updateInterface();
+
+    showTempMessage(`Arquivos de ${folderType.toUpperCase()} baixados!`, '#27ae60');
+}
+
+function setupDecryption() {
+    const originalMessage = "DOCTOR SILVA USING CLIENTS FOR ILLEGAL EXPERIMENTS STOP BODIES IN BASEMENT LABORATORY STOP CALL POLICE IMMEDIATELY";
+
+    // Caesar cipher
+    function encrypt(text, shift) {
+        return text.split('').map(char => {
+            if (char.match(/[A-Z]/)) {
+                return String.fromCharCode(((char.charCodeAt(0) - 65 + shift) % 26) + 65);
+            }
+            return char;
+        }).join('');
+    }
+
+    const encryptedMessage = encrypt(originalMessage, 7);
+    document.getElementById('encrypted-message').textContent = encryptedMessage;
+
+    gameState.phase4.correctKey = 19; // Key to decrypt (26-7)
+}
+
+function decryptMessage(key) {
+    document.getElementById('decrypt-value').textContent = key;
+
+    const encryptedText = document.getElementById('encrypted-message').textContent;
+
+    function decrypt(text, shift) {
+        return text.split('').map(char => {
+            if (char.match(/[A-Z]/)) {
+                return String.fromCharCode(((char.charCodeAt(0) - 65 + shift) % 26) + 65);
+            }
+            return char;
+        }).join('');
+    }
+
+    const decrypted = decrypt(encryptedText, parseInt(key));
+    document.getElementById('decrypted-output').textContent = decrypted;
+
+    if (parseInt(key) === gameState.phase4.correctKey) {
+        document.getElementById('decrypted-output').style.background = '#001100';
+        document.getElementById('decrypted-output').style.color = '#00ff00';
+
+        if (!gameState.phase4.correctDecryption) {
+            gameState.phase4.correctDecryption = true;
+            gameState.sanity += 15;
+            gameState.inventory.push('📜 Mensagem Decifrada');
+            showTempMessage('DESCRIPTOGRAFIA COMPLETA! Mensagem revelada!', '#27ae60');
+            updateInterface();
+
+            setTimeout(() => {
+                checkPhase4Completion();
+            }, 2000);
+        }
+    } else {
+        document.getElementById('decrypted-output').style.background = '#110000';
+        document.getElementById('decrypted-output').style.color = '#ff6b6b';
+    }
+}
+
+function checkPhase4Completion() {
+    if (gameState.phase4.foldersUnlocked >= 4 && gameState.phase4.correctDecryption) {
+        showTempMessage('Sistema completamente hackeado! Todas as evidências coletadas!', '#f39c12');
+
+        // Bonus for completing everything
+        gameState.inventory.push('💻 Acesso Total ao Sistema');
+        gameState.sanity += 20;
+
+        setTimeout(() => {
+            startPhase5();
+        }, 3000);
+    }
+}
+
+// Adicione códigos secretos baseados no personagem escolhido
+function getCharacterSpecificCodes() {
+    const codes = {
+        joao: 'muscle123',
+        reuel: 'nutrition456',
+        junior: 'night789',
+        athirson: 'manager101',
+        leo: 'tech2024'
+    };
+
+    return codes[gameState.selectedCharacter] || 'default123';
+}
+
+// Terminal commands específicos por personagem
+function addCharacterSpecificCommands() {
+    const char = gameState.selectedCharacter;
+    const specialCommands = {
+        joao: {
+            'strength': 'Usando força bruta para quebrar a criptografia... ACESSO PARCIAL OBTIDO!',
+            'equipment': 'Verificando logs dos equipamentos... Atividade suspeita detectada!'
+        },
+        reuel: {
+            'analyze': 'Analisando padrões nos dados... Correlação encontrada!',
+            'chemical': 'Verificando compostos químicos nos logs... SUBSTÂNCIAS ILEGAIS DETECTADAS!'
+        },
+        junior: {
+            'nightshift': 'Acessando registros do turno noturno... ATIVIDADES SUSPEITAS CONFIRMADAS!',
+            'security': 'Usando códigos de funcionário... ACESSO CONCEDIDO!'
+        },
+        athirson: {
+            'override': 'Usando privilégios de gerente... TODOS OS SISTEMAS DESBLOQUEADOS!',
+            'admin': 'Acesso administrativo ativado... PASTA SECRETA ENCONTRADA!'
+        },
+        leo: {
+            'diagnostic': 'Executando diagnóstico completo... VULNERABILIDADES ENCONTRADAS!',
+            'maintenance': 'Modo manutenção ativado... ACESSO ROOT OBTIDO!'
+        }
+    };
+
+    return specialCommands[char] || {};
+}
+        // FASE 5: SEQUÊNCIA DE FUGA
+        function startPhase5() {
+            hideAllScreens();
+            gameState.currentPhase = 5;
+            document.getElementById('phase-5').classList.add('active');
+            updateInterface();
+            updateDialogue(5);
+            startEscapeSequence();
+        }
+
+        function startEscapeSequence() {
+            const track = document.getElementById('obstacle-track');
+
+            gameState.escapeInterval = setInterval(() => {
+                if (gameState.currentPhase === 5) {
+                    spawnObstacle();
+                    updateDistance();
+                }
+            }, 1500);
+        }
+
+        function spawnObstacle() {
+            const track = document.getElementById('obstacle-track');
+            const obstacle = document.createElement('div');
+            obstacle.className = 'obstacle';
+            obstacle.style.right = '-30px';
+            obstacle.style.bottom = '20px';
+            track.appendChild(obstacle);
+
+            let position = -30;
+            const moveInterval = setInterval(() => {
+                position += gameState.phase5.gameSpeed;
+                obstacle.style.right = position + 'px';
+
+                // Check collision
+                const runner = document.getElementById('runner');
+                const runnerRect = runner.getBoundingClientRect();
+                const obstacleRect = obstacle.getBoundingClientRect();
+
+                if (position > 50 && position < 90 && !gameState.phase5.isJumping) {
+                    // Collision detected
+                    gameState.health -= 15;
+                    gameState.fear += 10;
+                    updateInterface();
+
+                    // Visual damage effect
+                    runner.style.background = '#e74c3c';
+                    setTimeout(() => {
+                        runner.style.background = '#3498db';
+                    }, 500);
+                }
+
+                if (position > 600) {
+                    clearInterval(moveInterval);
+                    track.removeChild(obstacle);
+                    if (position > 90 || gameState.phase5.isJumping) {
+                        gameState.phase5.obstaclesAvoided++;
+                        document.getElementById('obstacles-avoided').textContent = gameState.phase5.obstaclesAvoided;
+                    }
+                }
+            }, 50);
+        }
+
+        function jump() {
+            if (!gameState.phase5.isJumping) {
+                gameState.phase5.isJumping = true;
+                const runner = document.getElementById('runner');
+                runner.style.bottom = '80px';
+                runner.style.transform = 'rotate(15deg)';
+
+                setTimeout(() => {
+                    runner.style.bottom = '20px';
+                    runner.style.transform = 'rotate(0deg)';
+                    gameState.phase5.isJumping = false;
+                }, 600);
+            }
+        }
+
+        function updateDistance() {
+            gameState.phase5.distance += gameState.phase5.gameSpeed;
+            document.getElementById('distance').textContent = gameState.phase5.distance;
+
+            // Increase speed over time
+            gameState.phase5.gameSpeed += 0.01;
+
+            if (gameState.phase5.distance >= 500) {
+                clearInterval(gameState.escapeInterval);
+                setTimeout(() => {
+                    startPhase6();
+                }, 1000);
+            }
+        }
+
+        // FASE 6: CONFRONTO FINAL
+        function startPhase6() {
+            hideAllScreens();
+            gameState.currentPhase = 6;
+            document.getElementById('phase-6').classList.add('active');
+            updateInterface();
+            updateDialogue(6);
+            startBossFight();
+        }
+
+        function startBossFight() {
+            // Boss movement pattern
+            setInterval(() => {
+                if (gameState.currentPhase === 6 && gameState.phase6.bossHealth > 0) {
+                    moveBoss();
+                }
+            }, 2000);
+        }
+
+        function moveBoss() {
+            const positions = ['left', 'center', 'right'];
+            const newPosition = positions[Math.floor(Math.random() * positions.length)];
+            gameState.phase6.bossPosition = newPosition;
+
+            const boss = document.getElementById('boss');
+            switch (newPosition) {
+                case 'left':
+                    boss.style.left = '20%';
+                    break;
+                case 'center':
+                    boss.style.left = '50%';
+                    break;
+                case 'right':
+                    boss.style.left = '80%';
+                    break;
+            }
+        }
+
+        function attack(position) {
+            if (position === gameState.phase6.bossPosition) {
+                // Hit!
+                gameState.phase6.bossHealth -= 10;
+                gameState.phase6.hits++;
+                gameState.sanity += 5;
+
+                // Visual feedback
+                const boss = document.getElementById('boss');
+                boss.style.background = 'radial-gradient(circle, #27ae60, #2ecc71)';
+                setTimeout(() => {
+                    boss.style.background = 'radial-gradient(circle, #ff0000, #8b0000)';
+                }, 300);
+
+            } else {
+                // Miss!
+                gameState.health -= 5;
+                gameState.fear += 8;
+            }
+
+            document.getElementById('boss-health').style.width = gameState.phase6.bossHealth + '%';
+            document.getElementById('boss-health-text').textContent = gameState.phase6.bossHealth;
+            document.getElementById('hits').textContent = gameState.phase6.hits;
+
+            updateInterface();
+
+            if (gameState.phase6.bossHealth <= 0) {
+                setTimeout(() => {
+                    victory();
+                }, 1000);
+            }
+        }
+
+        // DIÁLOGOS
+        function updateDialogue(phase) {
+            const char = characters[gameState.selectedCharacter];
+            const speakerId = `speaker-${phase}`;
+            const dialogueId = `dialogue-${phase}`;
+
+            if (document.getElementById(speakerId) && document.getElementById(dialogueId)) {
+                document.getElementById(speakerId).textContent = char.name;
+                typeText(dialogueId, char.dialogue[phase]);
+            }
+        }
+
+        function typeText(elementId, text) {
+            const element = document.getElementById(elementId);
+            element.textContent = '';
+
+            let i = 0;
+            const timer = setInterval(() => {
+                element.textContent += text[i];
+                i++;
+                if (i >= text.length) {
+                    clearInterval(timer);
+                }
+            }, 50);
+        }
+
+        // CONTROLES DO JOGO
+        document.addEventListener('keydown', (e) => {
+            if (gameState.currentPhase === 3) {
+                switch (e.key) {
+                    case 'ArrowUp':
+                    case 'w':
+                    case 'W':
+                        e.preventDefault();
+                        movePlayer('up');
+                        break;
+                    case 'ArrowDown':
+                    case 's':
+                    case 'S':
+                        e.preventDefault();
+                        movePlayer('down');
+                        break;
+                    case 'ArrowLeft':
+                    case 'a':
+                    case 'A':
+                        e.preventDefault();
+                        movePlayer('left');
+                        break;
+                    case 'ArrowRight':
+                    case 'd':
+                    case 'D':
+                        e.preventDefault();
+                        movePlayer('right');
+                        break;
+                }
+            }
+
+            if (gameState.currentPhase === 5 && e.key === ' ') {
+                e.preventDefault();
+                jump();
+            }
+        });
+
+        // FINAIS DO JOGO
+        function victory() {
+            clearInterval(gameState.escapeInterval);
+            hideAllScreens();
+            document.getElementById('victory-screen').classList.add('active');
+
+            // Calculate final stats
+            const endTime = new Date();
+            const totalTime = Math.floor((endTime - gameState.startTime) / 1000);
+            const minutes = Math.floor(totalTime / 60);
+            const seconds = totalTime % 60;
+
+            document.getElementById('final-time').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('final-health').textContent = gameState.health;
+            document.getElementById('final-sanity').textContent = gameState.sanity;
+            document.getElementById('final-clues').textContent = gameState.inventory.length;
+        }
+
+        function gameOver(reason) {
+            clearInterval(gameState.escapeInterval);
+            hideAllScreens();
+            document.getElementById('game-over-screen').classList.add('active');
+            document.getElementById('death-cause').textContent = reason;
+        }
+
+        function restartGame() {
+            // Reset all game state
+            gameState = {
+                currentPhase: 1,
+                selectedCharacter: null,
+                health: 100,
+                sanity: 100,
+                fear: 0,
+                inventory: [],
+                startTime: null,
+                cluesFound: 0,
+
+                phase1: { cluesNeeded: 3, foundClues: [] },
+                phase2: { pairsFound: 0, attempts: 0, cards: [], flippedCards: [] },
+                phase3: { playerPos: {x: 1, y: 0}, exitPos: {x: 13, y: 14}, monsterPos: {x: 7, y: 7} },
+                phase4: { anomaliesFound: 0, anomaliesNeeded: 5 },
+                phase5: { distance: 0, obstaclesAvoided: 0, isJumping: false, gameSpeed: 2 },
+                phase6: { bossHealth: 100, hits: 0, bossPosition: 'center', attackPattern: 0 }
+            };
+
+            hideAllScreens();
+            document.getElementById('title-screen').classList.add('active');
+            document.getElementById('game-interface').style.display = 'none';
+
+            // Reset displays
+            document.getElementById('clues-found').textContent = '0';
+            document.getElementById('pairs-found').textContent = '0';
+            document.getElementById('attempts').textContent = '0';
+            document.getElementById('anomalies-found').textContent = '0';
+            document.getElementById('distance').textContent = '0';
+            document.getElementById('obstacles-avoided').textContent = '0';
+            document.getElementById('hits').textContent = '0';
+            document.getElementById('boss-health-text').textContent = '100';
+        }
+
+        // CSS Animations via JavaScript
+        function addDynamicStyles() {
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes jumpScare {
+                    0% { transform: translate(-50%, -50%) scale(0.1); opacity: 0; }
+                    10% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+                    90% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+                    100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+                }
+
+                @keyframes victoryGlow {
+                    0%, 100% { text-shadow: 0 0 20px #27ae60; }
+                    50% { text-shadow: 0 0 40px #27ae60, 0 0 60px #27ae60; }
+                }
+
+                .victory-screen .end-title {
+                    animation: victoryGlow 2s infinite;
+                }
+
+                @keyframes defeatShake {
+                    0%, 100% { transform: translateX(0); }
+                    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+                    20%, 40%, 60%, 80% { transform: translateX(5px); }
+                }
+
+                .game-over-screen .end-title {
+                    animation: defeatShake 0.5s ease-in-out 3;
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // EVENTOS ALEATÓRIOS
+        function triggerRandomEvents() {
+            setInterval(() => {
+                if (gameState.currentPhase > 1 && gameState.currentPhase < 6) {
+                    if (Math.random() < 0.15) {
+                        const events = [
+                            () => {
+                                showTempMessage('Você ouve sussurros vindos das paredes...', '#ff6b6b');
+                                gameState.fear += 5;
+                            },
+                            () => {
+                                showTempMessage('Uma corrente de ar frio passa por você...', '#3498db');
+                                gameState.sanity -= 3;
+                            },
+                            () => {
+                                showTempMessage('Você encontrou uma pílula no chão.', '#27ae60');
+                                gameState.health += 10;
+                                gameState.inventory.push('💊 Pílula Estranha');
+                            },
+                            () => {
+                                showTempMessage('As luzes piscaram revelando algo...', '#f39c12');
+                                gameState.inventory.push('💡 Pista Extra');
+                            }
+                        ];
+
+                        const randomEvent = events[Math.floor(Math.random() * events.length)];
+                        randomEvent();
+                        updateInterface();
+                    }
+                }
+            }, 8000);
+        }
+
+        function showTempMessage(message, color) {
+            const msgDiv = document.createElement('div');
+            msgDiv.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(0,0,0,0.9);
+                color: ${color};
+                padding: 20px;
+                border-radius: 10px;
+                border: 2px solid ${color};
+                z-index: 999;
+                font-size: 1.2rem;
+                text-align: center;
+                animation: fadeIn 0.5s ease-in, fadeOut 0.5s ease-out 2.5s forwards;
+            `;
+            msgDiv.textContent = message;
+            document.body.appendChild(msgDiv);
+
+            setTimeout(() => {
+                if (msgDiv.parentNode) {
+                    document.body.removeChild(msgDiv);
+                }
+            }, 3000);
+        }
+
+        // INICIALIZAÇÃO
+        document.addEventListener('DOMContentLoaded', () => {
+            addDynamicStyles();
+            triggerRandomEvents();
+
+            // Touch support for mobile
+            document.addEventListener('touchstart', (e) => {
+                if (gameState.currentPhase === 5) {
+                    e.preventDefault();
+                }
+            });
+
+            // Prevent context menu on long press
+            document.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+            });
+        });
+
+        // Auto-save functionality
+        setInterval(() => {
+            if (gameState.selectedCharacter) {
+                localStorage.setItem('gardiGameSave', JSON.stringify(gameState));
+            }
+        }, 10000);
+
+        // Load save on start
+        function loadGameSave() {
+            const saved = localStorage.getItem('gardiGameSave');
+            if (saved) {
+                const savedState = JSON.parse(saved);
+                if (confirm('Carregar jogo salvo?')) {
+                    gameState = savedState;
+                    // Resume from saved phase
+                    switch (gameState.currentPhase) {
+                        case 1: startPhase1(); break;
+                        case 2: startPhase2(); break;
+                        case 3: startPhase3(); break;
+                        case 4: startPhase4(); break;
+                        case 5: startPhase5(); break;
+                        case 6: startPhase6(); break;
+                    }
+                }
+            }
+        }
+
+        // Easter eggs and secrets
+        let konami = '';
+        document.addEventListener('keydown', (e) => {
+            konami += e.key;
+            if (konami.includes('ArrowUpArrowUpArrowDownArrowDownArrowLeftArrowRightArrowLeftArrowRight')) {
+                showTempMessage('Código Konami ativado! +50 Vida, +50 Sanidade!', '#f39c12');
+                gameState.health = Math.min(100, gameState.health + 50);
+                gameState.sanity = Math.min(100, gameState.sanity + 50);
+                gameState.inventory.push('🎮 Poder Secreto');
+                updateInterface();
+                konami = '';
+            }
+            if (konami.length > 50) konami = '';
+        });
+    </script>
+</body>
+</html>
